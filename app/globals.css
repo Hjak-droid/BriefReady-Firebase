@@ -782,6 +782,20 @@ mark {
 .auth .full {
   margin-top: 18px;
 }
+.auth .googleSignIn {
+  padding-inline: 12px;
+  border-color: #747775;
+  color: #1f1f1f;
+  font-size: 14px;
+}
+.auth .googleSignIn:hover {
+  background: white;
+  border-color: var(--purple);
+}
+.googleSignIn img {
+  flex: none;
+  object-fit: contain;
+}
 .passwordField {
   position: relative;
   display: block;

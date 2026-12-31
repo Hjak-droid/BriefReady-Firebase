@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>BriefReady</title>
+  <g transform="rotate(-5 16 16)">
+    <rect x="1" y="1" width="30" height="30" rx="9" fill="#6836d7"/>
+    <g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25">
+      <path d="M13.5 25H10a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h7l6 6v3"/>
+      <path d="M17 7v6h6"/>
+      <path d="m16.5 22 3 3 6-6" stroke-width="2.7"/>
+    </g>
+  </g>
+</svg>

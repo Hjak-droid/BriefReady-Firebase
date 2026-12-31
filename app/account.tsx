@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import {
   createContext,
   useContext,
@@ -269,10 +270,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
                 <>
                   <button
                     type="button"
-                    className="button secondary full"
+                    className="button secondary full googleSignIn"
                     disabled={busy}
                     onClick={(e) => void run("google", e.currentTarget.form!)}
                   >
+                    <Image
+                      src="/briefready/google-g.png"
+                      width={20}
+                      height={20}
+                      alt=""
+                      unoptimized
+                    />
                     {busy && progress ? "Please wait…" : "Continue with Google"}
                   </button>
                   <p
