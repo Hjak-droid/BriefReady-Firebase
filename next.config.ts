@@ -11,6 +11,7 @@ const config: NextConfig = {
           (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN)))
        ? "true" : "false"),
   },
-  serverExternalPackages: ["firebase-admin"],
+  // Bundle the Firebase dependency chain for runtimes that disable require(ESM).
+  transpilePackages: ["firebase-admin", "jwks-rsa", "jose"],
 };
 export default config;
