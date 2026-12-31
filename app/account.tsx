@@ -17,7 +17,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { authenticate, type WebConfig } from "./firebaseClient";
-import { exchangeSession, checkSetup } from "./authChecks";
+import { exchangeSession } from "./authChecks";
 import { storageKey } from "./brief";
 
 type Identity = { id: string; name: string; email: string };
@@ -142,16 +142,20 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       let data: Profile;
       if (profile?.firebase) {
         setProgress(
-          action === "google" ? "Waiting for Google…" : "Contacting Firebase…",
+          action === "google"
+            ? "Waiting for Google…"
+            : action === "reset"
+              ? "Requesting a reset link…"
+              : action === "signup"
+                ? "Creating your account…"
+                : "Signing in…",
         );
         const result = await authenticate(
           profile.firebase,
           action,
           fields,
           async (token) => {
-            setProgress(
-              "Firebase signed in. Checking your BriefReady session…",
-            );
+            setProgress("Finishing sign-in…");
             return exchangeSession(token, api);
           },
         );
@@ -193,23 +197,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     } finally {
       setBusy(false);
       setProgress("");
-    }
-  }
-  async function inspect() {
-    if (!profile?.firebase || busy) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    setProgress("Checking Firebase settings…");
-    try {
-      setNotice(await checkSetup(profile.firebase, location.hostname));
-    } catch {
-      setError(
-        "Could not reach Firebase. Check the connection and try again. [setup/network]",
-      );
-    } finally {
-      setProgress("");
-      setBusy(false);
     }
   }
   return (
@@ -280,25 +267,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
               )}
               {profile?.firebase && (
                 <>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 8,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <small>Project · {profile.firebase.projectId}</small>
-                    <button
-                      className="textlink purple"
-                      type="button"
-                      disabled={busy}
-                      onClick={inspect}
-                    >
-                      Check Firebase setup
-                    </button>
-                  </div>
                   <button
                     type="button"
                     className="button secondary full"

@@ -33,5 +33,5 @@ Gemini receives the request only when selected. The hosted route allows five val
 ## Troubleshooting
 
 - If only Browser mode appears, check both the Gemini key and the storage variables for the production environment, then redeploy.
-- If sign-in is unavailable, verify the four Firebase values, the authorized hostname and the storage connection. Use **Check Firebase setup** in the login dialog.
+- If sign-in is unavailable, verify the four Firebase values, the authorized hostname and the storage connection. See the [Google sign-in guide](GOOGLE-SIGNIN.md) for troubleshooting.
 - If storage fails, the app keeps guest analysis available. It will not save account data to temporary files.
