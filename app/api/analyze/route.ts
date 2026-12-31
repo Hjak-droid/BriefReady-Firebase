@@ -1,3 +1,4 @@
+import { allowAnalysis, onVercel } from "../cloud";
 import { z } from "zod";
 import {
   analysisSchema,
@@ -62,6 +63,14 @@ export async function POST(request: Request) {
       "Set GEMINI_MODEL to a model ID such as gemini-3.1-flash-lite.",
       503,
     );
+  }
+  if (onVercel) {
+    try {
+      if (!(await allowAnalysis(request)))
+        return fail("Please wait a minute before analyzing again, or use Browser only.", 429);
+    } catch {
+      return fail("AI analysis is temporarily unavailable. Choose Browser only.", 503);
+    }
   }
   const timeout = AbortSignal.timeout(45000);
   const endpoint =

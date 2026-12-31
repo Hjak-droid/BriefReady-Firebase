@@ -1,3 +1,4 @@
+delete process.env.VERCEL;
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
@@ -20,6 +21,8 @@ const hooks = registerHooks({
     return next(
       [
         "../database",
+        "../cloud",
+        "./cloud",
         "../firebaseAuth",
         "../common",
         "./database",

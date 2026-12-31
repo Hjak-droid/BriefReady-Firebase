@@ -1,5 +1,7 @@
 # BriefReady
 
+**Deploy on Vercel** — [Setup and launch checks](VERCEL.md). The hosted app uses Upstash Redis for sessions and saved projects.
+
 **Start here** — Follow [FIREBASE-SETUP.md](FIREBASE-SETUP.md) to enable Google sign-in, verified email and password reset. Without the four settings, guest mode remains available.
 
 Turn a project request into a reviewable scope. Check the client's exact words, distinguish confirmed work from open decisions, edit the draft and checklist, and export a PDF or copy client questions.
@@ -30,7 +32,7 @@ For live analysis, copy your existing Gemini .env.local beside package.json befo
 3. Use **History** to reopen, search, sort, star, duplicate or delete a project. Duplicating keeps draft text and questions and resets the copy's checklist. You can rename an open project. Wait for the saved message before closing a tab.
 4. Click your avatar and **Sign out**. To return, use **Sign in** on the same server. Accounts and projects are separate from the private hosted preview, which uses ChatGPT identity and its own storage.
 
-The server creates a SQLite database in `.briefready/` on first use. Keep that folder private, persistent and backed up. You can set BRIEFREADY_DATA_DIR to a private writable directory outside the source tree. Never include it in a ZIP or source repository. Firebase handles passwords, verification emails and password resets. The server issues a separate HttpOnly session for up to an hour. Old local projects are kept separate. It needs a single server with persistent storage.
+Outside Vercel, the server creates a SQLite database in `.briefready/` on first use. Keep that folder private, persistent and backed up. You can set BRIEFREADY_DATA_DIR to a private writable directory outside the source tree. Never include it in a ZIP or source repository. Firebase handles passwords, verification emails and password resets. The server issues a separate HttpOnly session for up to an hour. Old local projects are kept separate. It needs a single server with persistent storage.
 
 ## Working with drafts
 

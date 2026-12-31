@@ -1,3 +1,4 @@
+delete process.env.VERCEL;
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
@@ -7,7 +8,7 @@ import { sample } from "../app/brief.ts";
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     return next(
-      specifier === "../../brief" ? "../../brief.ts" : specifier,
+      ["../../brief", "../cloud"].includes(specifier) ? specifier + ".ts" : specifier,
       context,
     );
   },

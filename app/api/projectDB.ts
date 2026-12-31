@@ -1,8 +1,11 @@
-import { db, currentUser } from "./database";
+import * as cloud from "./cloud";
+import { currentToken, db, currentUser } from "./database";
 export async function projectOwner(req: Request) {
+  if (cloud.onVercel) return (await cloud.session(currentToken(req)))?.id;
   return currentUser(req)?.id;
 }
 export async function findProjects(owner: string, id: string | null) {
+  if (cloud.onVercel) return cloud.list(owner, id);
   return id
     ? db()
         .prepare("SELECT payload FROM projects WHERE owner=? AND id=?")
@@ -20,6 +23,7 @@ export async function writeProject(
   updated: number,
   create: boolean,
 ) {
+  if (cloud.onVercel) return cloud.save(owner, id, payload, create);
   const result = create
     ? db()
         .prepare(
@@ -34,6 +38,7 @@ export async function writeProject(
   return !!result.changes;
 }
 export async function deleteProject(owner: string, id: string) {
+  if (cloud.onVercel) return cloud.remove(owner, id);
   return !!db()
     .prepare("DELETE FROM projects WHERE owner=? AND id=?")
     .run(owner, id).changes;

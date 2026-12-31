@@ -1,3 +1,4 @@
+import { HistoryFull } from "../cloud";
 import { z } from "zod";
 import {
   draftSchema,
@@ -25,7 +26,18 @@ const projectSchema = z.object({
   demo: z.boolean(),
   favorite: z.boolean().optional(),
 });
-export async function GET(req: Request) {
+async function handle(req: Request) {
+  try {
+    return await (req.method === "GET" ? read(req) : change(req));
+  } catch (error) {
+    if (error instanceof HistoryFull)
+      return fail("Your saved history is full. Export and delete an old brief to free space.", 413);
+    return fail("Project storage unavailable. Try again shortly.", 503);
+  }
+}
+export const GET = handle;
+export const POST = handle;
+async function read(req: Request) {
   const owner = await projectOwner(req);
   if (!owner || req.headers.get("x-br-account") !== owner)
     return fail("Sign in again to open these projects.", 401);
@@ -36,7 +48,7 @@ export async function GET(req: Request) {
   if (id && !rows.length) return fail("Project not found.", 404);
   return json({ entries: rows.map((row) => JSON.parse(String(row.payload))) });
 }
-export async function POST(req: Request) {
+async function change(req: Request) {
   const owner = await projectOwner(req);
   if (!owner || req.headers.get("x-br-account") !== owner)
     return fail("Your session changed. Sign in again.", 401);
