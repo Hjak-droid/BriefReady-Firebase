@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import * as cloud from "../cloud";
 import { z } from "zod";
 import { webConfig, verifyIdentity } from "../firebaseAuth";
 import {
@@ -52,8 +53,18 @@ function attempt(key: string, limit: number) {
 export async function GET(req: Request) {
   if (localMode) return json({ user: currentUser(req), hosted: false });
   const firebase = webConfig();
+  if (cloud.onVercel && firebase && !cloud.storageReady)
+    return json({ user: null, hosted: false, storageRequired: true });
+  let user = null;
+  if (firebase) {
+    try {
+      user = cloud.onVercel ? await cloud.session(currentToken(req)) : currentUser(req);
+    } catch {
+      return fail("Session storage unavailable. Try again shortly.", 503);
+    }
+  }
   return json({
-    user: firebase ? currentUser(req) : null,
+    user,
     hosted: false,
     firebase,
     setupRequired: !firebase,
@@ -62,12 +73,20 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const body = await incoming(req, 16384).catch(() => null);
   if (!body) return fail("Invalid account request.", 400);
-  const conn = db();
   if (body.action === "signout") {
-    conn.prepare("DELETE FROM sessions WHERE token=?").run(currentToken(req));
+    if (cloud.onVercel) {
+      try {
+        await cloud.revoke(currentToken(req));
+      } catch {
+        return json({ error: "Server sign-out unavailable. This browser cookie has been cleared." },
+          503, sessionCookie(req, ""));
+      }
+    } else db().prepare("DELETE FROM sessions WHERE token=?").run(currentToken(req));
     return json({ user: null }, 200, sessionCookie(req, ""));
   }
   if (!localMode) {
+    if (cloud.onVercel && !cloud.storageReady)
+      return fail("Account storage is not connected. Use guest mode.", 503);
     const config = webConfig();
     if (!config)
       return fail("Set up Firebase in .env.local and restart BriefReady.", 503);
@@ -77,15 +96,54 @@ export async function POST(req: Request) {
       !body.idToken
     )
       return fail("Sign in through Firebase.", 401);
-    const verified = await verifyIdentity(config.projectId, body.idToken).catch(
-      () => null,
-    );
+    let verified;
+    try {
+      verified = await verifyIdentity(config.projectId, body.idToken);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      const details = error instanceof Error ? error.message : "";
+      if (
+        /fetching public keys|ENOTFOUND|ETIMEDOUT|ECONNRESET|certificate|fetch failed/i.test(
+          details,
+        )
+      ) {
+        return fail(
+          "BriefReady could not reach Google to verify the login. Check the server’s internet connection. [session/network]",
+          503,
+        );
+      }
+      if (code === "auth/id-token-expired")
+        return fail(
+          "The login expired. Check the date and time on your computer and retry. [session/expired]",
+          401,
+        );
+      if (/incorrect .?(aud|iss).? claim/i.test(details))
+        return fail(
+          "The Firebase project does not match the login. Check the four Web app settings. [session/project]",
+          401,
+        );
+      return fail(
+        "BriefReady could not verify the Firebase login. Check the project settings and try again. [session/token]",
+        401,
+      );
+    }
     if (!verified)
       return fail(
-        "Could not verify your sign-in. Confirm your email and sign in again.",
+        "A verified email and a recent Google or email sign-in are required. Check your computer’s time and retry. [session/identity]",
         401,
       );
     const { user, lifetime: seconds } = verified;
+    if (cloud.onVercel) {
+      const token = randomBytes(32).toString("hex");
+      try {
+        await cloud.revoke(currentToken(req));
+        await cloud.start(fingerprint(token), user, seconds);
+        return json({ user }, 200, sessionCookie(req, token, seconds));
+      } catch {
+        return fail("Account storage unavailable. Try again shortly.", 503);
+      }
+    }
+    const conn = db();
     // Key ownership by verified UID. Never use an email to attach an existing account.
     try {
       conn
@@ -102,6 +160,7 @@ export async function POST(req: Request) {
     conn.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
     return startSession(req, user, seconds);
   }
+  const conn = db();
   const result = credentials.safeParse(body);
   if (!result.success)
     return fail("Use a valid email and a password of 12–128 characters.");

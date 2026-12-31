@@ -31,17 +31,19 @@ function client(config: WebConfig) {
   });
 }
 type Action = "google" | "signin" | "signup" | "reset";
-type Result = { idToken: string } | { message: string };
-export async function authenticate(
+type Result<T> = { profile: T } | { message: string };
+export async function authenticate<T>(
   config: WebConfig,
   action: Action,
   fields: FormData,
-): Promise<Result> {
-  const auth = client(config);
+  exchange: (token: string) => Promise<T>,
+): Promise<Result<T>> {
+  let auth: ReturnType<typeof client> | undefined;
   const email = String(fields.get("email") || "").trim();
   const password = String(fields.get("password") || "");
   const name = String(fields.get("name") || "").trim();
   try {
+    auth = client(config);
     if (action === "reset") {
       try {
         await sendPasswordResetEmail(auth, email);
@@ -80,11 +82,30 @@ export async function authenticate(
           "Check your inbox or spam folder. Open the verification link, then sign in here. Signing in before verification requests a new link.",
       };
     }
-    return { idToken: await getIdToken(user, true) };
+    // signInWithPopup has already obtained a fresh ID token. Avoid another
+    // network round trip that could fail before the app receives it.
+    const token = await getIdToken(user);
+    return { profile: await exchange(token) };
   } catch (error) {
     const code = (error as { code?: string }).code;
     if (!code) throw error;
     const messages: Record<string, string> = {
+      "auth/configuration-not-found":
+        "Start Authentication in this Firebase project and enable Google.",
+      "auth/invalid-api-key":
+        "Check FIREBASE_API_KEY against your Firebase Web app settings.",
+      "auth/app-not-authorized":
+        "Check the Firebase Web API key and its website restrictions.",
+      "auth/web-storage-unsupported":
+        "Allow site data in this browser or use a regular Chrome window.",
+      "auth/cancelled-popup-request":
+        "Another window interrupted sign-in. Close other login windows, then try once.",
+      "auth/invalid-oauth-client-id":
+        "Check the Google provider settings for this Firebase project.",
+      "auth/internal-error":
+        "Firebase could not complete the Google connection. Check the provider settings and try a regular browser window.",
+      "auth/invalid-auth-event":
+        "The login window could not return to BriefReady. Check your auth domain and try again.",
       "auth/email-already-in-use":
         "Try signing in with that email or use Forgot password.",
       "auth/invalid-email": "Enter a valid email address.",
@@ -108,12 +129,18 @@ export async function authenticate(
       "auth/account-exists-with-different-credential":
         "Sign in with the provider you used when creating this account.",
     };
+    const safeCode = /^auth\/[a-z0-9-]{1,70}$/.test(code)
+      ? code
+      : "auth/unknown";
     throw new Error(
-      messages[code] ||
-        "Sign-in failed. Check your Firebase configuration and try again.",
+      (messages[safeCode] ||
+        "Firebase could not complete sign-in. Check the Google provider and Web app settings.") +
+        " [" +
+        safeCode +
+        "]",
     );
   } finally {
-    // The application uses its own HttpOnly session after the short-lived exchange.
-    if (auth.currentUser) await signOut(auth);
+    // Cleanup happens after the server handoff, and cannot hide its outcome.
+    if (auth?.currentUser) await signOut(auth).catch(() => {});
   }
 }

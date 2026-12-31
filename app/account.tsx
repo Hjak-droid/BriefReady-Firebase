@@ -17,6 +17,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { authenticate, type WebConfig } from "./firebaseClient";
+import { exchangeSession, checkSetup } from "./authChecks";
 import { storageKey } from "./brief";
 
 type Identity = { id: string; name: string; email: string };
@@ -29,6 +30,7 @@ type Profile = {
   connected?: boolean;
   firebase?: WebConfig;
   setupRequired?: boolean;
+  storageRequired?: boolean;
 };
 const Account = createContext<{
   user: Identity | null;
@@ -45,10 +47,22 @@ async function api(body?: object): Promise<Profile> {
   const res = await fetch("/api/account", {
     method: body ? "POST" : "GET",
     cache: "no-store",
+    credentials: "same-origin",
+    signal: AbortSignal.timeout(25000),
     headers: { "Content-Type": "application/json", "x-briefready": "1" },
     body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => {
+    throw new Error(
+      "BriefReady could not reach its server. Check your connection and try again. [session/network]",
+    );
   });
-  const data = (await res.json()) as Profile & { error?: string };
+  const data = (await res.json().catch(() => {
+    throw new Error(
+      "BriefReady’s account server returned an unexpected response. Check the terminal. [session/" +
+        res.status +
+        "]",
+    );
+  })) as Profile & { error?: string };
   if (!res.ok)
     throw new Error(data.error || "Account unavailable. Please try again.");
   return data;
@@ -59,6 +73,7 @@ function announce() {
   } catch {}
 }
 export function AccountProvider({ children }: { children: ReactNode }) {
+  const [progress, setProgress] = useState("");
   const [notice, setNotice] = useState("");
   const [unavailable, setUnavailable] = useState(false);
   const [profile, setProfile] = useState<Profile>();
@@ -126,13 +141,26 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     try {
       let data: Profile;
       if (profile?.firebase) {
-        const result = await authenticate(profile.firebase, action, fields);
+        setProgress(
+          action === "google" ? "Waiting for Google…" : "Contacting Firebase…",
+        );
+        const result = await authenticate(
+          profile.firebase,
+          action,
+          fields,
+          async (token) => {
+            setProgress(
+              "Firebase signed in. Checking your BriefReady session…",
+            );
+            return exchangeSession(token, api);
+          },
+        );
         if ("message" in result) {
           if (action === "signup") open("signin");
           setNotice(result.message);
           return;
         }
-        data = await api({ action: "firebase", idToken: result.idToken });
+        data = result.profile;
       } else {
         if (action === "google" || action === "reset") return;
         data = await api({ action, ...Object.fromEntries(fields) });
@@ -161,7 +189,26 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       setProfile({ ...profile, ...data });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Please try again.");
+      dialog.current?.scrollTo({ top: 0 });
     } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+  async function inspect() {
+    if (!profile?.firebase || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setProgress("Checking Firebase settings…");
+    try {
+      setNotice(await checkSetup(profile.firebase, location.hostname));
+    } catch {
+      setError(
+        "Could not reach Firebase. Check the connection and try again. [setup/network]",
+      );
+    } finally {
+      setProgress("");
       setBusy(false);
     }
   }
@@ -202,10 +249,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
               ? "Save your briefs, star important projects and pick up where you left off."
               : "Sign in to open your saved projects."}
           </p>
-          {profile?.setupRequired ? (
+          {profile?.storageRequired ? (
             <p className="error" role="alert">
-              Set up the four Firebase web settings in .env.local, then restart
-              BriefReady. You can still use guest mode.
+              Account storage is not connected yet. Please use guest mode.
+            </p>
+          ) : profile?.setupRequired ? (
+            <p className="error" role="alert">
+              Sign-in is not configured yet. You can still use guest mode.
             </p>
           ) : unavailable ? (
             <p role="alert">
@@ -218,15 +268,44 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             </a>
           ) : (
             <form key={mode || "closed"} onSubmit={submit}>
+              {error && (
+                <p className="error" role="alert" style={{ marginBottom: 10 }}>
+                  {error}
+                </p>
+              )}
+              {progress && (
+                <p className="muted" role="status">
+                  {progress}
+                </p>
+              )}
               {profile?.firebase && (
                 <>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    <small>Project · {profile.firebase.projectId}</small>
+                    <button
+                      className="textlink purple"
+                      type="button"
+                      disabled={busy}
+                      onClick={inspect}
+                    >
+                      Check Firebase setup
+                    </button>
+                  </div>
                   <button
                     type="button"
                     className="button secondary full"
                     disabled={busy}
                     onClick={(e) => void run("google", e.currentTarget.form!)}
                   >
-                    Continue with Google
+                    {busy && progress ? "Please wait…" : "Continue with Google"}
                   </button>
                   <p
                     className="center"
@@ -325,11 +404,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
               {profile?.hosted && (
                 <small>Use the ChatGPT account signed in to this site.</small>
               )}
-              {error && (
-                <p className="error" role="alert">
-                  {error}
-                </p>
-              )}
+
               <button className="button full" disabled={busy} type="submit">
                 {busy ? (
                   <LoaderCircle size={17} className="spin" />

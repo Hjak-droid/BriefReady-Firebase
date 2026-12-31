@@ -1,0 +1,6 @@
+.env*
+.briefready/
+*.sqlite*
+chat_files/
+docs/
+.codex/
