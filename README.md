@@ -1,55 +1,94 @@
-# BriefReady
+<p align="center">
+  <img src="app/icon.svg" width="64" height="64" alt="">
+</p>
 
-**Deploy on Vercel** — [Setup and launch checks](VERCEL.md). The hosted app uses Upstash Redis for sessions and saved projects.
+<h1 align="center">BriefReady</h1>
 
-**Start here** — Follow [FIREBASE-SETUP.md](FIREBASE-SETUP.md) to enable Google sign-in, verified email and password reset. Without the four settings, guest mode remains available.
+<p align="center">
+  Turn a client message into an editable project brief, a deliverables checklist and questions to ask before work begins.
+</p>
 
-Turn a project request into a reviewable scope. Check the client's exact words, distinguish confirmed work from open decisions, edit the draft and checklist, and export a PDF or copy client questions.
+<p align="center">
+  <a href="https://briefready-kappa-ruby.vercel.app/"><strong>Open BriefReady</strong></a> ·
+  <a href="https://briefready-kappa-ruby.vercel.app/results?example=1"><strong>Try the interactive sample</strong></a> ·
+  <a href="docs/Bakery-Brief.pdf">View an example PDF</a> ·
+  <a href="#run-locally">Run locally</a>
+</p>
 
-## Guest demo
+Freelancers and small teams often have to estimate a project from a single chat or email. BriefReady puts the client's words beside the proposed scope so you can check each commitment before quoting a price or promising a deadline.
 
-For sign-up, sign-in and the new History tools, start the full application below. For a quick look at the updated guest workflow, open **docs/BriefReady-Demo.html** in a modern browser with storage enabled. It runs English rules on your device. The file bundles the application UI and libraries with a small hash router in place of Next.js. The hosted demo also uses English rules. Use the full server project below for Gemini.
+[![BriefReady highlights “place pickup orders” in the bakery’s original message when the matching quote is selected in Review.](docs/briefready-review.jpg)](https://briefready-kappa-ruby.vercel.app/results?example=1)
 
-[Watch the illustrated walkthrough](docs/BriefReady-Walkthrough.mp4) · [View the example PDF](docs/Bakery-Brief.pdf) · [Read the Round 2 notes](docs/ROUND-2.md)
+## Try it in a minute
 
-## Start the full application
+[Open the bakery brief](https://briefready-kappa-ruby.vercel.app/results?example=1). This prewritten sample works without signing in or calling Gemini.
 
-Use Node.js 24 and npm. Open the folder containing package.json. On Windows, double-click Start-BriefReady.cmd to install the locked dependencies on first use and start the development server. Alternatively run the following in the VS Code terminal.
+> We need a modern website for our bakery. Customers should be able to browse the menu and place pickup orders. We’ll provide the photos. Can we launch ASAP?
+
+| Finding | What the client said | What goes into the brief |
+| --- | --- | --- |
+| **Confirmed** | “place pickup orders” | Customers can place pickup orders. This becomes a checklist item. |
+| **Confirmed** | “We’ll provide the photos.” | The client supplies the photos. This stays off the builder’s checklist. |
+| **Unclear** | “modern” and “ASAP” | The design reference and launch date stay open. |
+| **Missing** | No instructions for receiving orders | Ask “How should your team receive and confirm pickup orders?” |
+
+1. In **Review**, select “ASAP” to highlight the exact wording in the request.
+2. Open **Edit brief**. Check that the launch date says **To be confirmed**, then edit a task and mark it complete. **Copy brief** includes the checklist.
+3. Open **Questions** to edit and copy up to five suggested questions in priority order. Download the current draft, checklist and questions as **PDF** or **TXT**.
+4. Choose **Save project**, give it a name and select **Save to history**. In **History**, you can reopen, search, star, duplicate or delete projects.
+
+To analyze a new request, [open the editor](https://briefready-kappa-ruby.vercel.app/analyze). Paste 20–5,000 characters or import a UTF-8 `.txt` file, choose an analysis mode and select **Analyze request**.
+
+## Analysis and privacy
+
+| Mode | Where the text goes | What to expect |
+| --- | --- | --- |
+| **Browser only** | The browser analyzes the request on your device. | English rules handle common phrasing and can miss context. No API key is needed. |
+| **Gemini AI** | The BriefReady server forwards the request to Google Gemini. | The model returns structured findings. Wording can vary. Remove sensitive details before submitting. |
+
+**Saving is a separate choice.** Guest history stays in the current browser profile. Anyone using that profile can see it, and clearing site data removes it. Saving while signed in sends the original request, findings and edits to your account on the server, even after browser-only analysis. Guest history does not transfer automatically.
+
+## Run locally
+
+Install Git and **Node.js 24.x** with npm. To try the guest workflow, run these commands in a terminal.
 
 ```sh
+git clone https://github.com/Hjak-droid/BriefReady-Firebase.git
+cd BriefReady-Firebase
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) or the URL printed in the terminal. If npm cannot find package.json, open the extracted project folder that contains that file.
+Open [localhost:3000](http://localhost:3000) or the address printed by Next.js. Select **New brief → Browser only** if you haven't configured Gemini. On Windows, you can also double-click [Start-BriefReady.cmd](Start-BriefReady.cmd) after cloning.
 
-For live analysis, copy your existing Gemini .env.local beside package.json before starting. For a fresh setup, make a copy of .env.example called .env.local. Set GEMINI_API_KEY to your own key from [Google AI Studio](https://aistudio.google.com/apikey) and restart the server. The default GEMINI_MODEL is gemini-3.1-flash-lite. Never commit the key or put it in the browser. Use fictional text for testing. Gemini requests can incur charges.
+### Optional services
 
-## Accounts and saved projects
+For local development, copy [.env.example](.env.example) to `.env.local` beside `package.json`. Set only the values you need and restart the development server. For Vercel, add the values in the project's environment settings.
 
-1. Choose **Continue with Google**, or choose **Sign up** with your email and a unique 12–128 character password. Verify your email and then sign in. You can also use the app as a guest.
-2. Analyze a request or try a sample. Select **Save project**, name it and choose **Save to history**. Signed-in saves send the request, findings and edits to this installation's server, including when the analysis ran in the browser.
-3. Use **History** to reopen, search, sort, star, duplicate or delete a project. Duplicating keeps draft text and questions and resets the copy's checklist. You can rename an open project. Wait for the saved message before closing a tab.
-4. Click your avatar and **Sign out**. To return, use **Sign in** on the same server. Accounts and projects are separate from the private hosted preview, which uses ChatGPT identity and its own storage.
+| Capability | Configuration |
+| --- | --- |
+| Gemini analysis | Set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey). The default `GEMINI_MODEL` is `gemini-3.1-flash-lite`. API usage may incur charges. |
+| Google or verified email sign-in | Set `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID` and `FIREBASE_APP_ID` from the same web app. Follow the [Firebase setup guide](FIREBASE-SETUP.md). |
+| Vercel deployment | Connect Upstash Redis for production. The app accepts `KV_REST_API_URL` and `KV_REST_API_TOKEN` or the `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` pair. |
 
-Outside Vercel, the server creates a SQLite database in `.briefready/` on first use. Keep that folder private, persistent and backed up. You can set BRIEFREADY_DATA_DIR to a private writable directory outside the source tree. Never include it in a ZIP or source repository. Firebase handles passwords, verification emails and password resets. The server issues a separate HttpOnly session for up to an hour. Old local projects are kept separate. It needs a single server with persistent storage.
+Keep `.env.local` and the local `.briefready/` database out of Git. For the full hosted setup, add the production hostname to Firebase's authorized domains and redeploy after changing environment variables. See the [Vercel guide](VERCEL.md) and [Google sign-in troubleshooting](GOOGLE-SIGNIN.md).
 
-## Working with drafts
+## How it works
 
-- Choose **New brief**. Paste 20–5,000 characters. Choose a bakery, store or mobile app under **Use sample text**. **View sample brief** on the homepage opens a prewritten review.
-- **Home** takes you back from any page. The illustrated project cards open editable example requests. Explore the three findings underneath to see what each label means.
-- Select **Import .txt** for a plain UTF-8 text file up to 5,000 characters. This reads the file locally into the editor. Review the text before submitting, especially if Gemini is selected. In the request box, press Ctrl + Enter or Command + Enter to run the selected analysis mode.
-- **Download TXT** saves your edited brief, checklist and questions together in one plain-text file. The original client message is not appended. Check any sensitive information in the draft before sharing.
-- The entrance animations, hover effects and tab transitions honor the device’s reduced motion preference.
-- **Gemini AI** sends the original request to the server and Google. **Browser only** uses local English rules. Compare the findings with the original before sending anything to the client.
-- In **Review**, select a quote to highlight the first exact match. In **Edit brief**, edit the body and checklist separately. In **Questions**, edit or remove questions before copying.
-- **Download PDF** uses the current draft, tasks and questions. The full original client message is omitted as a separate section. Review the draft for any private details. For text outside the embedded character range, choose *Save as PDF* in the browser print window.
-- Unsaved drafts live in the current tab and can be replaced by a new analysis. Sign in before saving a project to an account.
-- Guest history stays in the current browser profile and is visible to everyone using that profile. Guest projects do not automatically move to an account. Clearing browser storage removes them. Export important drafts first.
+BriefReady uses Next.js 16, React 19 and TypeScript. Both analysis modes use the same validation and drafting logic.
 
-## Check the application
+| Component | Design decision |
+| --- | --- |
+| [Browser rules](app/local.ts) and [Gemini API route](app/api/analyze/route.ts) | Local rules run without a provider. The server keeps the Gemini key private, requests structured JSON and stops waiting after 45 seconds. |
+| [Validation and drafting](app/brief.ts) | Zod checks the response shape. Every confirmed or unclear finding must contain an exact quote from the request. Only confirmed deliverables and features become initial tasks. |
+| [Accounts](app/api/account/route.ts) and [projects](app/api/projects/route.ts) | Firebase Admin verifies identity. An HttpOnly session identifies the project owner. Account data uses [SQLite](app/api/database.ts) locally and [Upstash Redis](app/api/cloud.ts) on Vercel. |
+| [PDF](app/pdf.ts) and [text export](app/textFiles.ts) | The browser generates files from the edited draft. PDF export uses jsPDF or the browser print dialog for unsupported characters. |
 
-Stop the development server before running these checks.
+A matching quote verifies the source words. A person still needs to check their meaning, especially for exclusions, tentative offers and conflicting deadlines. On Vercel, the app allows five Gemini requests per IP address per minute. People sharing a network share that limit.
+
+## Testing
+
+Stop the development server before running the production build.
 
 ```sh
 npm test
@@ -58,19 +97,13 @@ npm run build
 npm start
 ```
 
-Tests use fixtures and mocked provider responses. Live Gemini requires a separate check. The full server build is designed for local use. Guest access includes the Gemini endpoint. Before public deployment, protect that endpoint, add per-user usage limits, configure HTTPS and review session revocation requirements. No private key is needed for the standalone demo.
+The [automated tests](tests) cover quote accuracy, conflicting dates, account isolation, edit persistence, exports and provider failures. Provider tests use simulated responses. Check real Google sign-in, email delivery and Gemini separately on a configured deployment.
 
-## Publish the source
+**Try a regression test.** In **Browser only**, enter “Build a website with a contact form and no online payments.” The website and form belong on the checklist. Payments should appear as an exclusion. See the [regression cases](tests/analysis-regressions.test.mjs) and [usability test script](docs/USER-TESTING.md).
 
-From the extracted project root, create an empty GitHub repository in an account you control. If you already have a project repository, review and merge these files in a separate branch. Do not overwrite existing work. For a new empty repository, run these commands after substituting your own remote URL.
+<details>
+<summary>Earlier demo and development notes</summary>
 
-```sh
-git init -b main
-git add FIREBASE-SETUP.md app public tests docs .gitignore .env.example package.json package-lock.json tsconfig.json next.config.ts README.md Start-BriefReady.cmd
-git status --short
-git commit -m " "
-git remote add origin https://github.com/YOUR-ACCOUNT/BriefReady.git
-git push -u origin main
-```
+The [standalone guest demo](docs/BriefReady-Demo.html), [video walkthrough](docs/BriefReady-Walkthrough.mp4) and [Round 2 build notes](docs/ROUND-2.md) document earlier versions. Download the HTML file to run it locally. Use the live app above for the current interface, Gemini and account features.
 
-Check the staged list before committing. Keep .env.local, customer data and private feedback out of Git. Verify judges can open the repository and download the demo.
+</details>
