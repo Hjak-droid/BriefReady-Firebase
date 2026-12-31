@@ -66,7 +66,7 @@ From the extracted project root, create an empty GitHub repository in an account
 git init -b main
 git add FIREBASE-SETUP.md app public tests docs .gitignore .env.example package.json package-lock.json tsconfig.json next.config.ts README.md Start-BriefReady.cmd
 git status --short
-git commit -m "Submit BriefReady Round 2"
+git commit -m " "
 git remote add origin https://github.com/YOUR-ACCOUNT/BriefReady.git
 git push -u origin main
 ```
